@@ -1,0 +1,3 @@
+# Set by the ModemConfig app (modemconfig_app.te) and each family's modem switcher; the
+# families label their own persist.*somc.cust props with it in property_contexts.
+type cust_system_prop, property_type;
