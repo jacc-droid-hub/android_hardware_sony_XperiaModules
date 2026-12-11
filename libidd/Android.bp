@@ -1,0 +1,10 @@
+// No-op stand-in for Sony's IDD client library; see idd.c.
+cc_library_shared {
+    name: "libidd",
+    vendor: true,
+    srcs: ["idd.c"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
