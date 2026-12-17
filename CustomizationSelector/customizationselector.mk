@@ -8,11 +8,11 @@
 #
 # A device can replace a modem.conf by copying its own to the same path in its product makefile
 # before inheriting this one (the first PRODUCT_COPY_FILES entry for a path wins), or overlay the
-# xml files under hardware/sony/XperiaParts/CustomizationSelector/res.
+# xml files under hardware/sony/XperiaModules/CustomizationSelector/res.
 
 PRODUCT_PACKAGES += \
     CustomizationSelector
 
 PRODUCT_COPY_FILES += \
-    $(foreach f,$(shell find hardware/sony/XperiaParts/CustomizationSelector/modem-config -type f -name modem.conf -printf '%P\n'),\
-        hardware/sony/XperiaParts/CustomizationSelector/modem-config/$(f):$(TARGET_COPY_OUT_SYSTEM)/etc/customization/modem/$(f))
+    $(foreach f,$(shell find hardware/sony/XperiaModules/CustomizationSelector/modem-config -type f -name modem.conf -printf '%P\n'),\
+        hardware/sony/XperiaModules/CustomizationSelector/modem-config/$(f):$(TARGET_COPY_OUT_SYSTEM)/etc/customization/modem/$(f))

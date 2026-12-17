@@ -1,3 +1,7 @@
 # Device configuration for XperiaParts (ro.vendor.xperiaparts.*, vendor.ultra_dim.*), read by
 # XperiaParts. The values it sets are system props (persist.sys.touch.glove_mode, sys.xperiaparts.*).
 type vendor_xperiaparts_config_prop, property_type;
+
+# Set by the ModemConfig app (modemconfig_app.te) and each family's modem switcher; the
+# families label their own persist.*somc.cust props with it in property_contexts.
+type cust_system_prop, property_type;

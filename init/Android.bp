@@ -1,0 +1,25 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+// /lta-label variant detection for the families' init libraries. Link it with
+// whole_static_libs: init links libinit_<family> from make, which does not pull in a Soong static
+// library's own static_libs.
+cc_library_static {
+    name: "libsony_variant",
+    recovery_available: true,
+    srcs: ["sony_variant.cpp"],
+    export_include_dirs: ["."],
+}
