@@ -390,17 +390,52 @@ public class DeviceSettingsFragment extends PreferenceFragment implements Prefer
         }
     }
 
-    /** "small cores up to 1.48 GHz, big cores up to 1.50 GHz" from "0:1478400 ... 7:1497600". */
+    /**
+     * "small cores up to 1.48 GHz, big cores up to 1.50 GHz" from "0:1478400 ... 7:1497600".
+     * Clusters are named by their top speed, not their CPU numbers: on sdm630 cpu0-3 are the
+     * faster ones, and sm8250 has a third, single-core prime cluster.
+     */
     private String describeCaps(String caps) {
-        final long little = capFor(caps, 0);
-        final long big = capFor(caps, 4);
-        if (little > 0 && big > 0 && little == big)
-            return getString(R.string.battery_mode_cap_all, ghz(big));
-        if (little > 0 && big > 0)
-            return getString(R.string.battery_mode_cap_clusters, ghz(little), ghz(big));
-        if (big > 0)
-            return getString(R.string.battery_mode_cap_big, ghz(big));
-        return getString(R.string.battery_mode_cap_all, ghz(little));
+        final List<long[]> clusters = new ArrayList<>(); // {first cpu, max kHz, cores}
+        final java.io.File[] policies = new java.io.File("/sys/devices/system/cpu/cpufreq")
+                .listFiles((dir, name) -> name.startsWith("policy"));
+        if (policies != null) {
+            for (java.io.File policy : policies) {
+                try {
+                    final int cpu = Integer.parseInt(policy.getName().substring(6));
+                    final long max = readLong(policy + "/cpuinfo_max_freq");
+                    final String related = readLine(policy + "/related_cpus");
+                    final int cores = related == null ? 1 : related.trim().split("\\s+").length;
+                    clusters.add(new long[] { cpu, max, cores });
+                } catch (NumberFormatException e) {
+                    // not a policyN directory
+                }
+            }
+        }
+        clusters.sort((x, y) -> Long.compare(x[1], y[1]));
+        final List<String> parts = new ArrayList<>();
+        long only = -1;
+        boolean allSame = !clusters.isEmpty();
+        for (int i = 0; i < clusters.size(); i++) {
+            final long[] c = clusters.get(i);
+            final long cap = capFor(caps, (int) c[0]);
+            if (cap == 0) {
+                allSame = false;
+                continue;
+            }
+            if (only == -1)
+                only = cap;
+            else if (only != cap)
+                allSame = false;
+            final int name = i == 0 && clusters.size() > 1 ? R.string.battery_mode_cores_small
+                    : c[2] == 1 && i == clusters.size() - 1 && clusters.size() > 2
+                            ? R.string.battery_mode_cores_prime
+                            : R.string.battery_mode_cores_big;
+            parts.add(getString(R.string.battery_mode_cap, getString(name), ghz(cap)));
+        }
+        if (allSame)
+            return getString(R.string.battery_mode_cap_all, ghz(only));
+        return String.join(", ", parts);
     }
 
     /** The cap for this CPU in kHz, or 0 if it isn't below the CPU's own maximum. */
@@ -419,6 +454,14 @@ public class DeviceSettingsFragment extends PreferenceFragment implements Prefer
         final long max = readLong("/sys/devices/system/cpu/cpu" + cpu
                 + "/cpufreq/cpuinfo_max_freq");
         return cap > 0 && (max == 0 || cap < max) ? cap : 0;
+    }
+
+    private static String readLine(String path) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path))) {
+            return r.readLine();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static long readLong(String path) {

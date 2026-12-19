@@ -56,8 +56,10 @@
     <string name="battery_mode_cool_summary">Cooler: %1$s. Less heat under load, slightly slower</string>
     <string name="battery_mode_saver_summary">Battery saving: %1$s. Longer runtime, slower under load</string>
     <string name="battery_mode_cap_all">all cores up to %1$s</string>
-    <string name="battery_mode_cap_clusters">small cores up to %1$s, big cores up to %2$s</string>
-    <string name="battery_mode_cap_big">big cores up to %1$s</string>
+    <string name="battery_mode_cap">%1$s up to %2$s</string>
+    <string name="battery_mode_cores_small">small cores</string>
+    <string name="battery_mode_cores_big">big cores</string>
+    <string name="battery_mode_cores_prime">prime core</string>
     <string name="battery_mode_ghz">%1$.2f GHz</string>
     <string name="charge_limit">Charge limit</string>
     <string name="charge_limit_off">Off</string>
