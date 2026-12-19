@@ -41,3 +41,7 @@ PRODUCT_PACKAGES += \
     libtime_genoff \
     timekeep \
     TimeKeep
+
+# CyanogenMod-era apps (vendor/classic): the 4.4 CM File Manager and the old live
+# wallpapers, Phase Beam included
+$(call inherit-product-if-exists, vendor/classic/config.mk)
