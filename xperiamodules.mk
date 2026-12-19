@@ -2,6 +2,7 @@
 #
 # In the platform's BoardConfig:
 #   BOARD_SEPOLICY_DIRS (or BOARD_VENDOR_SEPOLICY_DIRS) += hardware/sony/XperiaModules/sepolicy/vendor
+#   BOARD_PLAT_PRIVATE_SEPOLICY_DIR += hardware/sony/XperiaModules/sepolicy/private
 # In the platform's product makefile:
 #   $(call inherit-product, hardware/sony/XperiaModules/xperiamodules.mk)
 # and import the namespace in the platform's soong_namespace (libsony_variant for its libinit).

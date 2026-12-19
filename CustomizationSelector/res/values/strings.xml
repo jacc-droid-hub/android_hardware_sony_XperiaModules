@@ -13,6 +13,12 @@
     <string name="reboot_reason">CustomizationSelector will reboot device to apply new configuration</string>
     <string name="reboot_reason_modem_debug">Debugmenu - CustomizationSelector will reboot device to apply new modem</string>
     <string name="ok_button_label">OK</string>
+    <string name="restart_button_label">Restart</string>
+    <string name="not_now_button_label">Not now</string>
+    <string name="customization_restart_current_txt">Current modem profile: %1$s</string>
+    <string name="customization_restart_new_txt">New modem profile: %1$s</string>
+    <string name="unchanged_modem_txt">%1$s (only carrier settings change)</string>
+    <string name="unknown_modem_txt">unknown</string>
     <string name="cancel_button_label">Cancel</string>
     <string name="back_button_label">Back</string>
     <string name="more_button_label">More</string>

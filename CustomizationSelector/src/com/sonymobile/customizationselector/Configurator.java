@@ -117,6 +117,26 @@ public class Configurator {
         return getTargetContext(context).getSharedPreferences(PREF_PKG, Context.MODE_PRIVATE);
     }
 
+    /** The modem config the SIM needs (a path under the modem fs), or empty if it's already applied. */
+    public String getModem() {
+        return mModem;
+    }
+
+    /** The Sony carrier config id the SIM needs, or null if it's already applied. */
+    public String getConfigId() {
+        return mConfigId;
+    }
+
+    /**
+     * "Not now": keep the current modem and carrier config for this SIM. Saving the key means the
+     * prompt doesn't come back for the same SIM; a different SIM is evaluated again.
+     */
+    public void keepCurrent() {
+        CSLog.d(TAG, String.format("keepCurrent() - not applying modem = '%s' - carrier config id = '%s'",
+                mModem, mConfigId));
+        saveConfigurationKey();
+    }
+
     public SharedPreferences getPreferences() {
         return getPreferences(mContext);
     }

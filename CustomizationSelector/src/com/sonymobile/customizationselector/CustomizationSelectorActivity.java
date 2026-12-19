@@ -14,6 +14,8 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.util.Log;
 
+import java.io.IOException;
+
 import static android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD;
 import static android.view.WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG;
 
@@ -34,8 +36,11 @@ public class CustomizationSelectorActivity extends Activity implements OnClickLi
         if (mAlertDialog == null) {
             Builder builder = new Builder(this);
             builder.setCancelable(false);
-            builder.setMessage(R.string.customization_restart_desc_txt);
-            builder.setPositiveButton(R.string.ok_button_label, this);
+            builder.setMessage(getString(R.string.customization_restart_desc_txt) + "\n\n"
+                    + getString(R.string.customization_restart_current_txt, currentModemName()) + "\n"
+                    + getString(R.string.customization_restart_new_txt, newModemName()));
+            builder.setPositiveButton(R.string.restart_button_label, this);
+            builder.setNegativeButton(R.string.not_now_button_label, (d, which) -> keepCurrent());
             mAlertDialog = builder.create();
             mAlertDialog.setCanceledOnTouchOutside(false);
             mAlertDialog.setCancelable(false);
@@ -45,6 +50,35 @@ public class CustomizationSelectorActivity extends Activity implements OnClickLi
             CSLog.d(TAG, "Show dialog");
             mAlertDialog.show();
         }
+    }
+
+    private static String shortName(String path) {
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+
+    private String currentModemName() {
+        try {
+            String current = ModemSwitcher.getCurrentModemConfig();
+            return current.isEmpty() ? getString(R.string.unknown_modem_txt) : shortName(current);
+        } catch (IOException e) {
+            return getString(R.string.unknown_modem_txt);
+        }
+    }
+
+    private String newModemName() {
+        String modem = mConfigurator.getModem();
+        // Only the carrier config id changes: the modem config stays
+        return modem == null || modem.isEmpty() ? getString(R.string.unchanged_modem_txt, currentModemName())
+                : shortName(modem);
+    }
+
+    /** "Not now": keep the current config for this SIM, give the UI back and return to the app. */
+    private void keepCurrent() {
+        CSLog.d(TAG, "onClick - Not now");
+        disableActivity();
+        mConfigurator.keepCurrent();
+        getSystemService(StatusBarManager.class).disable(StatusBarManager.DISABLE_NONE);
+        finish();
     }
 
     public void disableUI() {
@@ -74,11 +108,15 @@ public class CustomizationSelectorActivity extends Activity implements OnClickLi
             startDialog();
         } else {
             disableActivity();
-            Intent intent = new Intent()
-                .setAction(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_HOME)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
+            // Opened as the home screen (it stays a home candidate while enabled): hand over to
+            // the real launcher. Opened over an app: just go back to it.
+            if (getIntent() != null && getIntent().hasCategory(Intent.CATEGORY_HOME)) {
+                Intent intent = new Intent()
+                    .setAction(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            }
             finish();
         }
     }
