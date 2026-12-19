@@ -136,7 +136,9 @@ public final class QcomModem {
                 if (active == null)
                     continue; // couldn't read it
                 rememberAuto(app, slot, active);
-                final String wanted = McfgModem.isForced() ? McfgModem.forcedId()
+                // A profile is forced only for the SIMs it was picked with
+                final boolean forced = McfgModem.isForcedFor(iccid(app, slot));
+                final String wanted = forced ? McfgModem.forcedId()
                         : (active.isEmpty() || UNMATCHED.contains(active) ? FALLBACK : active);
                 if (wanted.isEmpty() || wanted.equals(active))
                     continue;
@@ -147,7 +149,7 @@ public final class QcomModem {
                 }
                 SystemProperties.set(TRIED_PROP + slot, wanted);
                 Log.i(TAG, "Slot " + slot + ": " + McfgModem.label(active) + " -> "
-                        + McfgModem.label(wanted) + (McfgModem.isForced() ? " (forced)"
+                        + McfgModem.label(wanted) + (forced ? " (forced)"
                         : " (no VoLTE profile for this SIM, generic IR.51/IR.92)"));
                 select(hookClass, hook, wanted, slot);
             }
@@ -169,7 +171,7 @@ public final class QcomModem {
         final int slots = Math.max(1, app.getSystemService(TelephonyManager.class).getPhoneCount());
         for (int slot = 0; slot < slots; slot++)
             SystemProperties.set(TRIED_PROP + slot, "");
-        if (McfgModem.isForced()) {
+        if (McfgModem.isForcedHere(app)) {
             enforce(app, done);
             return;
         }
@@ -198,7 +200,7 @@ public final class QcomModem {
 
     /** Records what the modem picked itself (automatic mode, before any fallback of ours). */
     private static void rememberAuto(Context context, int slot, String active) {
-        if (McfgModem.isForced() || active == null || active.isEmpty()
+        if (McfgModem.isForcedFor(iccid(context, slot)) || active == null || active.isEmpty()
                 || active.equals(SystemProperties.get(TRIED_PROP + slot, "")))
             return;
         final String iccid = iccid(context, slot);
@@ -268,7 +270,7 @@ public final class QcomModem {
 
     /** The selection line: forced, or automatic with the fallback. */
     static String selection(Context context) {
-        return McfgModem.isForced()
+        return McfgModem.isForcedHere(context)
                 ? context.getString(R.string.modem_status_forced,
                         McfgModem.label(McfgModem.forcedId()))
                 : context.getString(R.string.modem_status_qcom_auto);

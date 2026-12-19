@@ -1,5 +1,7 @@
 ro.vendor.xperiaparts.               u:object_r:vendor_xperiaparts_config_prop:s0
 vendor.ultra_dim.                    u:object_r:vendor_xperiaparts_config_prop:s0
+# Set by the device's init for XperiaParts (e.g. the modem profile loaded at this boot)
+vendor.xperiaparts.                  u:object_r:vendor_xperiaparts_config_prop:s0
 
 # TimeKeep
 # A platform type: the TimeKeep app (system_app) may set it on full-Treble builds, where system

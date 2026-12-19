@@ -30,6 +30,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Reboot to apply a forced modem config -->
     <uses-permission android:name="android.permission.REBOOT" />
+    <!-- Modem restart prompt: lock the status bar while it's up, as CustomizationSelector does -->
+    <uses-permission android:name="android.permission.STATUS_BAR" />
     <!-- Notification headers say "Modem config" / "Bug reporting" instead of the app name -->
     <uses-permission android:name="android.permission.SUBSTITUTE_NOTIFICATION_APP_NAME" />
     <!-- USB mass storage: unmount / mount the SD card -->
@@ -37,8 +39,10 @@
     <!-- Qualcomm's RIL hook, for the modem status on devices that use it (signature|system) -->
     <uses-permission android:name="com.qualcomm.permission.USE_QCRIL_MSG_TUNNEL" />
 
+    <!-- Not direct boot aware: nothing here is needed before the first unlock, and broadcasts
+         that arrived then (CARRIER_CONFIG_CHANGED at boot) found the data directory locked.
+         BootReceiver runs after unlock and does what ModemEventReceiver would have. -->
     <application
-        android:directBootAware="true"
         android:label="@string/app_name"
         android:theme="@style/DeviceSettingsTheme">
 
@@ -71,6 +75,14 @@
 
         <activity
             android:name=".ModemLogActivity"
+            android:exported="false" />
+
+        <!-- MCFG (tama) restart prompt for a SIM that needs another modem config -->
+        <activity
+            android:name=".ModemRestartActivity"
+            android:theme="@style/ModemRestartTheme"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
             android:exported="false" />
 
         <!-- "Save to Downloads" when sharing a finished bug report from its notification -->

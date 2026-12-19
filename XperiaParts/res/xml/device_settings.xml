@@ -50,6 +50,13 @@
 
         <SwitchPreference
             android:defaultValue="true"
+            android:icon="@drawable/ic_round_open"
+            android:key="cs_follow_sim"
+            android:summary="@string/cs_follow_sim_summary"
+            android:title="@string/cs_follow_sim" />
+
+        <SwitchPreference
+            android:defaultValue="true"
             android:icon="@drawable/ic_outline_notifications_active_24"
             android:key="cs_notification"
             android:summary="@string/sony_modem_notification_summary"
@@ -77,6 +84,12 @@
             android:key="charge_limit"
             android:title="@string/charge_limit"
             android:dialogTitle="@string/charge_limit" />
+
+        <ListPreference
+            android:icon="@drawable/ic_outline_battery_charging_24"
+            android:key="battery_mode"
+            android:title="@string/battery_mode"
+            android:dialogTitle="@string/battery_mode" />
 
     </PreferenceCategory>
 

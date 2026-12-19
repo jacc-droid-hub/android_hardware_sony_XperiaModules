@@ -3,6 +3,8 @@ package com.jaccdroid.xperiaparts;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Handler;
+import android.telephony.CarrierConfigManager;
 
 /**
  * Keeps the modem config notification current: SIM, airplane mode and switcher changes. On
@@ -25,6 +27,17 @@ public class ModemEventReceiver extends BroadcastReceiver {
                 Modem.notifyStatus(context);
                 result.finish();
             });
+            return;
+        }
+        if (Modem.type(context) == Modem.Type.MCFG
+                && CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED.equals(intent.getAction())) {
+            // ModemConfig sets the SIM's config id from the same SIM change: give it a moment
+            final PendingResult result = goAsync();
+            new Handler().postDelayed(() -> {
+                McfgModem.checkRestart(context);
+                Modem.notifyStatus(context);
+                result.finish();
+            }, 3000);
             return;
         }
         Modem.notifyStatus(context);

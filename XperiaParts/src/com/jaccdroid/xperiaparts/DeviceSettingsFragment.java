@@ -119,6 +119,7 @@ public class DeviceSettingsFragment extends PreferenceFragment implements Prefer
         setUpRenderResolution();
         setUpDisplayDensity();
         setUpChargeProfile();
+        setUpBatteryMode();
 
         findPreference(BUGREPORT_CAPTURE).setOnPreferenceClickListener(preference -> {
             final boolean started = BugReport.capture("XperiaParts");
@@ -153,6 +154,12 @@ public class DeviceSettingsFragment extends PreferenceFragment implements Prefer
                 break;
             case CS_NOTIFICATION:
                 Modem.setNotificationEnabled(preference.getContext(), enabled);
+                return true;
+            case CS_FOLLOW_SIM:
+                Settings.System.putInt(preference.getContext().getContentResolver(), CS_FOLLOW_SIM, enabled ? 1 : 0);
+                // MCFG: keep the loaded config now, or ask about the SIM's own config now
+                McfgModem.checkRestart(preference.getContext());
+                Modem.notifyStatus(preference.getContext());
                 return true;
             case AUTO_BUGREPORT:
                 Settings.System.putInt(preference.getContext().getContentResolver(), AUTO_BUGREPORT, enabled ? 1 : 0);
@@ -199,6 +206,16 @@ public class DeviceSettingsFragment extends PreferenceFragment implements Prefer
             });
             notification.setChecked(Modem.isNotificationEnabled(getContext()));
             notification.setOnPreferenceChangeListener(this);
+        }
+
+        // CustomizationSelector and the MCFG prompt ask to restart for a SIM's config; QCOM modems
+        // switch by themselves
+        final SwitchPreference followSim = findPreference(CS_FOLLOW_SIM);
+        followSim.setVisible(type == Modem.Type.CS || type == Modem.Type.MCFG);
+        if (type == Modem.Type.CS || type == Modem.Type.MCFG) {
+            followSim.setChecked(Settings.System.getInt(getContext().getContentResolver(),
+                    CS_FOLLOW_SIM, 1) == 1);
+            followSim.setOnPreferenceChangeListener(this);
         }
 
         switch (type) {
@@ -251,7 +268,8 @@ public class DeviceSettingsFragment extends PreferenceFragment implements Prefer
         final int maxMv = SystemProperties.getInt(AGING_MAX_MV_PROP, 0);
         final int minMv = SystemProperties.getInt(AGING_MIN_MV_PROP, 0);
         if (!aging && !limit && maxMv == 0) {
-            findPreference("battery").setVisible(false);
+            findPreference(CHARGE_PROFILE).setVisible(false);
+            findPreference(CHARGE_LIMIT).setVisible(false);
             return;
         }
 
@@ -315,6 +333,104 @@ public class DeviceSettingsFragment extends PreferenceFragment implements Prefer
             preference.setSummary(chargeLimitSummary(value));
             return true;
         });
+    }
+
+    /**
+     * Battery mode: caps the CPU clusters through msm_performance (cpu_max_freq), which limits the
+     * power HAL's boosts too without fighting it over scaling_max_freq. The device declares the
+     * caps (ro.vendor.xperiaparts.cpucap.{cool,saver}); init.xperiaparts.rc writes them. Hides the
+     * Battery category when nothing in it applies.
+     */
+    private void setUpBatteryMode() {
+        final ListPreference mode = findPreference(BATTERY_MODE);
+        final String cool = SystemProperties.get(CPU_CAP_COOL_PROP, "");
+        final String saver = SystemProperties.get(CPU_CAP_SAVER_PROP, "");
+        if (cool.isEmpty() && saver.isEmpty()) {
+            mode.setVisible(false);
+            if (!findPreference(CHARGE_PROFILE).isVisible()
+                    && !findPreference(CHARGE_LIMIT).isVisible())
+                findPreference("battery").setVisible(false);
+            return;
+        }
+        final List<CharSequence> entries = new ArrayList<>();
+        final List<CharSequence> values = new ArrayList<>();
+        entries.add(getString(R.string.battery_mode_standard));
+        values.add("standard");
+        if (!cool.isEmpty()) {
+            entries.add(getString(R.string.battery_mode_cool));
+            values.add("cool");
+        }
+        if (!saver.isEmpty()) {
+            entries.add(getString(R.string.battery_mode_saver));
+            values.add("saver");
+        }
+        mode.setEntries(entries.toArray(new CharSequence[0]));
+        mode.setEntryValues(values.toArray(new CharSequence[0]));
+        String current = SystemProperties.get(BATTERY_MODE_PROP, "standard");
+        if (!values.contains(current))
+            current = "standard";
+        mode.setValue(current);
+        mode.setSummary(batteryModeSummary(current, cool, saver));
+        mode.setOnPreferenceChangeListener((preference, newValue) -> {
+            final String value = (String) newValue;
+            SystemProperties.set(BATTERY_MODE_PROP, value);
+            preference.setSummary(batteryModeSummary(value, cool, saver));
+            return true;
+        });
+    }
+
+    private String batteryModeSummary(String value, String cool, String saver) {
+        switch (value) {
+            case "cool":
+                return getString(R.string.battery_mode_cool_summary, describeCaps(cool));
+            case "saver":
+                return getString(R.string.battery_mode_saver_summary, describeCaps(saver));
+            default:
+                return getString(R.string.battery_mode_standard_summary);
+        }
+    }
+
+    /** "small cores up to 1.48 GHz, big cores up to 1.50 GHz" from "0:1478400 ... 7:1497600". */
+    private String describeCaps(String caps) {
+        final long little = capFor(caps, 0);
+        final long big = capFor(caps, 4);
+        if (little > 0 && big > 0 && little == big)
+            return getString(R.string.battery_mode_cap_all, ghz(big));
+        if (little > 0 && big > 0)
+            return getString(R.string.battery_mode_cap_clusters, ghz(little), ghz(big));
+        if (big > 0)
+            return getString(R.string.battery_mode_cap_big, ghz(big));
+        return getString(R.string.battery_mode_cap_all, ghz(little));
+    }
+
+    /** The cap for this CPU in kHz, or 0 if it isn't below the CPU's own maximum. */
+    private static long capFor(String caps, int cpu) {
+        long cap = 0;
+        for (String pair : caps.trim().split("\\s+")) {
+            final String[] p = pair.split(":");
+            if (p.length == 2 && p[0].equals(String.valueOf(cpu))) {
+                try {
+                    cap = Long.parseLong(p[1]);
+                } catch (NumberFormatException e) {
+                    return 0;
+                }
+            }
+        }
+        final long max = readLong("/sys/devices/system/cpu/cpu" + cpu
+                + "/cpufreq/cpuinfo_max_freq");
+        return cap > 0 && (max == 0 || cap < max) ? cap : 0;
+    }
+
+    private static long readLong(String path) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path))) {
+            return Long.parseLong(r.readLine().trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private String ghz(long khz) {
+        return getString(R.string.battery_mode_ghz, khz / 1000000.0);
     }
 
     private String chargeProfileSummary(String value, int maxMv, int minMv) {

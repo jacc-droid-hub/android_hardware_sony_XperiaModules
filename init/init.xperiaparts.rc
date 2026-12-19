@@ -74,6 +74,32 @@ on property:sys.boot_completed=1 && property:persist.sys.xperiaparts.charge_limi
     write ${ro.vendor.xperiaparts.lrc.dir}/lrc_socmin 65
     write ${ro.vendor.xperiaparts.lrc.dir}/lrc_enable 1
 
+# Battery mode (XperiaParts Battery > Battery mode), persist.sys.xperiaparts.battery_mode:
+#  standard  no caps
+#  cool      the device's ro.vendor.xperiaparts.cpucap.cool
+#  saver     the device's ro.vendor.xperiaparts.cpucap.saver
+# The caps go to msm_performance's cpu_max_freq ("<cpu>:<kHz>" per core). It clamps every
+# cpufreq policy update, so the power HAL's boosts stay under the cap without the two fighting
+# over scaling_max_freq. 4294967295 lifts the cap. Applied again after boot, since cpu_max_freq
+# isn't kept and the boot scripts change the policies.
+on property:persist.sys.xperiaparts.battery_mode=standard
+    write /sys/module/msm_performance/parameters/cpu_max_freq "0:4294967295 1:4294967295 2:4294967295 3:4294967295 4:4294967295 5:4294967295 6:4294967295 7:4294967295"
+
+on property:sys.boot_completed=1 && property:persist.sys.xperiaparts.battery_mode=standard
+    write /sys/module/msm_performance/parameters/cpu_max_freq "0:4294967295 1:4294967295 2:4294967295 3:4294967295 4:4294967295 5:4294967295 6:4294967295 7:4294967295"
+
+on property:persist.sys.xperiaparts.battery_mode=cool
+    write /sys/module/msm_performance/parameters/cpu_max_freq ${ro.vendor.xperiaparts.cpucap.cool}
+
+on property:sys.boot_completed=1 && property:persist.sys.xperiaparts.battery_mode=cool
+    write /sys/module/msm_performance/parameters/cpu_max_freq ${ro.vendor.xperiaparts.cpucap.cool}
+
+on property:persist.sys.xperiaparts.battery_mode=saver
+    write /sys/module/msm_performance/parameters/cpu_max_freq ${ro.vendor.xperiaparts.cpucap.saver}
+
+on property:sys.boot_completed=1 && property:persist.sys.xperiaparts.battery_mode=saver
+    write /sys/module/msm_performance/parameters/cpu_max_freq ${ro.vendor.xperiaparts.cpucap.saver}
+
 # USB mass storage (XperiaParts, SD card): XperiaParts unmounts the card and sets
 # sys.xperiaparts.ums.file (its vold block device) and sys.xperiaparts.ums.prev (the USB config to
 # go back to), then sys.xperiaparts.ums=1 (or 2 to keep adb). That switches sys.usb.config to "ums"

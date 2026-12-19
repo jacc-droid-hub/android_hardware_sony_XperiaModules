@@ -37,6 +37,8 @@ public class Constants {
     public static final String MODEM_CONFIG = "modem_config";
     public static final String MODEM_LOGS = "modem_logs";
     public static final String CS_NOTIFICATION = "cs_notification";
+    /** Settings.System, read by CustomizationSelector: 0 keeps the current modem config on SIM changes. */
+    public static final String CS_FOLLOW_SIM = "cs_follow_sim";
 
 
     public static final String ULTRA_DIM = "ultra_dim";
@@ -66,6 +68,14 @@ public class Constants {
     public static final String LRC_DIR_PROP = "ro.vendor.xperiaparts.lrc.dir";
     // Offer the 70 % limit even with aging profiles (a device whose lowest profile is still high)
     public static final String LRC_LOW_PROP = "ro.vendor.xperiaparts.lrc.low";
+
+    public static final String BATTERY_MODE = "battery_mode";
+    // Set by XperiaParts (system), applied by init.xperiaparts.rc: standard, cool or saver
+    public static final String BATTERY_MODE_PROP = "persist.sys.xperiaparts.battery_mode";
+    // Set by the device: the msm_performance cpu_max_freq caps for each mode ("<cpu>:<kHz> ...",
+    // one pair per core). A device without them doesn't show the setting.
+    public static final String CPU_CAP_COOL_PROP = "ro.vendor.xperiaparts.cpucap.cool";
+    public static final String CPU_CAP_SAVER_PROP = "ro.vendor.xperiaparts.cpucap.saver";
 
     public static final String CS_PACKAGE_NAME = "com.sonymobile.customizationselector";
 }

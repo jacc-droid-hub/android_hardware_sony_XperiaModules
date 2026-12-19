@@ -98,7 +98,7 @@ public final class Modem {
 
     public static boolean isForced(Context context) {
         return type(context) == Type.CS ? !CsModem.forced(context).isEmpty()
-                : McfgModem.isForced();
+                : McfgModem.isForcedHere(context);
     }
 
     public static String forcedLabel(Context context) {
@@ -183,9 +183,9 @@ public final class Modem {
             return;
         }
         if (id == null)
-            McfgModem.setAutomatic();
+            McfgModem.clearForced();
         else
-            McfgModem.force(id);
+            McfgModem.force(context, id);
         if (type(context) == Type.QCOM) {
             QcomModem.applyNow(context, () -> notifyStatus(context));
             return;

@@ -54,7 +54,19 @@ public class BootReceiver extends BroadcastReceiver {
                 new ComponentName(context, ModemEventReceiver.class),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
 
-        Modem.notifyStatus(context);
+        // The boot-time CARRIER_CONFIG_CHANGED came before unlock, so ModemEventReceiver didn't
+        // get it: check the modem profile here instead.
+        if (Modem.type(context) == Modem.Type.QCOM) {
+            final PendingResult result = goAsync();
+            QcomModem.enforce(context, () -> {
+                Modem.notifyStatus(context);
+                result.finish();
+            });
+        } else {
+            if (Modem.type(context) == Modem.Type.MCFG)
+                McfgModem.checkRestart(context);
+            Modem.notifyStatus(context);
+        }
 
         BugReport.applyPersistLogs(context);
         CrashWatchService.update(context);

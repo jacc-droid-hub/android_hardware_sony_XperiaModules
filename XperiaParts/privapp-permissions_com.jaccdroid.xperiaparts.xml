@@ -21,5 +21,7 @@
         <permission name="android.permission.REBOOT" />
         <permission name="android.permission.SUBSTITUTE_NOTIFICATION_APP_NAME" />
         <permission name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS" />
+        <!-- Modem restart prompt locks the status bar while it is up -->
+        <permission name="android.permission.STATUS_BAR" />
     </privapp-permissions>
 </permissions>

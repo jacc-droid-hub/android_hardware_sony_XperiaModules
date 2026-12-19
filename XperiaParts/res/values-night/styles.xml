@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme version of the modem restart prompt, matching CustomizationSelector's night
+         theme: #121212 backdrop and light blue buttons -->
+    <style name="ModemRestartTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#82B1FF</item>
+        <item name="android:windowBackground">@color/modem_restart_dark_bg</item>
+        <item name="android:statusBarColor">@color/modem_restart_dark_bg</item>
+        <item name="android:navigationBarColor">@color/modem_restart_dark_bg</item>
+    </style>
+
+    <color name="modem_restart_dark_bg">#121212</color>
+</resources>
