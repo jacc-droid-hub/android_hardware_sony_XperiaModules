@@ -1,0 +1,17 @@
+# TimeKeep (hardware/sony/timekeep), the open-source replacement for Qualcomm's time_daemon: the
+# PMIC RTC is read-only, so the gap between it and real time is kept in persist.vendor.timeadjust
+# and "timekeep restore" sets the clock from it at boot.
+type timekeep, domain;
+type timekeep_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(timekeep)
+
+allow timekeep self:capability sys_time;
+allow timekeep sysfs_rtc:dir search;
+allow timekeep sysfs_rtc:{ file lnk_file } r_file_perms;
+
+# Also mirrors the gap into /data/vendor/time/ats_2 (time_daemon's file)
+allow timekeep vendor_time_data_file:dir rw_dir_perms;
+allow timekeep vendor_time_data_file:file create_file_perms;
+
+# persist.vendor.timeadjust; only the TimeKeep app sets it
+get_prop(timekeep, exported_system_prop)

@@ -33,3 +33,10 @@ DEVICE_PACKAGE_OVERLAYS += \
 PRODUCT_PACKAGES += \
     libidd \
     RemovePackages
+
+# TimeKeep keeps the clock across reboots from the read-only RTC, in place of Qualcomm's
+# time_daemon; libtime_genoff answers the blobs that asked time_daemon for the time
+PRODUCT_PACKAGES += \
+    libtime_genoff \
+    timekeep \
+    TimeKeep

@@ -1,2 +1,7 @@
 ro.vendor.xperiaparts.               u:object_r:vendor_xperiaparts_config_prop:s0
 vendor.ultra_dim.                    u:object_r:vendor_xperiaparts_config_prop:s0
+
+# TimeKeep
+# A platform type: the TimeKeep app (system_app) may set it on full-Treble builds, where system
+# domains may not set vendor-defined property types, and timekeep (vendor) may read it
+persist.vendor.timeadjust       u:object_r:exported_system_prop:s0

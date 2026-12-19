@@ -1,0 +1,11 @@
+// Stand-in for Qualcomm's libtime_genoff, which asks time_daemon over a socket; see time_genoff.c.
+cc_library_shared {
+    name: "libtime_genoff",
+    vendor: true,
+    srcs: ["time_genoff.c"],
+    shared_libs: ["liblog"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}

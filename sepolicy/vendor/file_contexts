@@ -1,0 +1,2 @@
+# TimeKeep
+/(vendor|system/vendor)/bin/timekeep        u:object_r:timekeep_exec:s0

@@ -1,0 +1,31 @@
+// TimeKeep, from LineageOS/android_hardware_sony_timekeep lineage-17.1 (858c544; Sony, BSD, see
+// license.txt): the open-source replacement for Qualcomm's time_daemon. The PMIC RTC is
+// read-only, so the TimeKeep app stores the gap between it and real time in
+// persist.vendor.timeadjust when the time is set or at shutdown, and "timekeep restore" sets the
+// clock from it at boot (timekeep.rc: the pre-Oreo /data/time lines are dropped). libtime_genoff (../libtime_genoff) answers the blobs that used to ask
+// time_daemon.
+
+cc_binary {
+    name: "timekeep",
+    vendor: true,
+    owner: "sony",
+    srcs: ["timekeep.c"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+    ],
+    cflags: ["-DANDROID_SDK_VERSION=29"],
+    init_rc: ["timekeep.rc"],
+}
+
+android_app {
+    name: "TimeKeep",
+    srcs: ["src/**/*.java"],
+    manifest: "AndroidManifest.xml",
+    certificate: "platform",
+    platform_apis: true,
+    privileged: true,
+    optimize: {
+        enabled: false,
+    },
+}

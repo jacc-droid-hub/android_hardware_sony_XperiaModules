@@ -11,3 +11,11 @@ set_prop(system_app, dumpstate_options_prop)
 # "Save to Downloads" reads the finished report through the fd Shell's FileProvider hands over
 # (priv_app, platform_app and untrusted apps may already)
 allow system_app shell_data_file:file { getattr read };
+
+# TimeKeep app (android.uid.system): stores the RTC offset when the time is set or at shutdown
+# (persist.vendor.timeadjust is exported_system_prop, which system_app may already set)
+allow system_app sysfs_rtc:dir search;
+allow system_app sysfs_rtc:{ file lnk_file } r_file_perms;
+# It also tries to write time_daemon's /data/vendor/time/ats_2, which system apps may not; the
+# property is what timekeep restores from
+dontaudit system_app vendor_time_data_file:dir search;
