@@ -11,6 +11,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.DropBoxManager;
 import android.os.IBinder;
+import android.os.Process;
+import android.os.RemoteException;
 import android.util.Log;
 import android.text.format.DateFormat;
 import android.widget.Toast;
@@ -25,7 +27,8 @@ import java.util.Date;
 public class CrashWatchService extends Service {
 
     private static final String TAG = "XperiaPartsCrashWatch";
-    private static final String CHANNEL_ID = "crash_watch";
+    private static final String CHANNEL_ID = "crash_watch_min";
+    private static final String OLD_CHANNEL_ID = "crash_watch";
     private static final int NOTIFICATION_ID = 1;
     private static final String ACTION_CAPTURE = "com.jaccdroid.xperiaparts.action.CAPTURE_BUGREPORT";
 
@@ -82,14 +85,35 @@ public class CrashWatchService extends Service {
             context.stopService(intent);
     }
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        final NotificationManager nm = getSystemService(NotificationManager.class);
+    /**
+     * A minimized channel that stays so. For a foreground service the system raises MIN to LOW,
+     * unless the user chose MIN; as the system user this app may make that choice, which the
+     * user can still change in the notification settings.
+     */
+    private void createMinimizedChannel(NotificationManager nm) {
+        if (nm.getNotificationChannel(CHANNEL_ID) != null)
+            return; // made before: keep whatever it is set to now
         final NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
                 getString(R.string.crash_watch_channel), NotificationManager.IMPORTANCE_MIN);
         channel.setShowBadge(false);
         nm.createNotificationChannel(channel);
+
+        channel.setFgServiceShown(true);
+        channel.lockFields(NotificationChannel.USER_LOCKED_IMPORTANCE);
+        try {
+            NotificationManager.getService().updateNotificationChannelForPackage(
+                    getPackageName(), Process.myUid(), channel);
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "Couldn't keep the notification minimized", e);
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        final NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.deleteNotificationChannel(OLD_CHANNEL_ID);
+        createMinimizedChannel(nm);
 
         final PendingIntent capture = PendingIntent.getService(this, 0,
                 new Intent(this, CrashWatchService.class).setAction(ACTION_CAPTURE),

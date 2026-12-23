@@ -93,7 +93,7 @@
     <string name="modem_status_sim_present">present</string>
     <string name="modem_channel">Modem profile</string>
     <string name="modem_status_failed">%1$s (failed to apply)</string>
-    <string name="modem_notification_slot">Slot %1$d</string>
+    <string name="modem_notification_slot_config">Slot %1$d: %2$s</string>
     <string name="modem_notification_applied">Applied: %1$s</string>
     <string name="modem_notification_sim">SIM: %1$s</string>
     <string name="modem_selection">Selection</string>

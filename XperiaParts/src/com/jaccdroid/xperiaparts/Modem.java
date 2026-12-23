@@ -52,7 +52,7 @@ public final class Modem {
         }
     }
 
-    private static final String CHANNEL_ID = "sony_modem";
+    private static final String CHANNEL_ID = "modem_profile";
     private static final int NOTIFICATION_ID = 100; // + slot
 
     private Modem() {}
@@ -204,10 +204,6 @@ public final class Modem {
         notifyStatus(context);
     }
 
-    /**
-     * The modem config notification: one per slot titled "Slot N", "Applied: <config>" and the
-     * SIM line. Posted at boot and on SIM, airplane mode and switcher changes while turned on.
-     */
     /** Extras that make the notification header show name instead of "XperiaParts". */
     static android.os.Bundle appName(String name) {
         final android.os.Bundle extras = new android.os.Bundle();
@@ -215,6 +211,26 @@ public final class Modem {
         return extras;
     }
 
+    /**
+     * The part of a config's name that tells it apart, for the one line of a minimized
+     * notification: "ir51_ir92_ims" of "amss_fsg_pioneer_dsds_ir51_ir92_ims_tar.mbn", and
+     * "oem/softbank/jpn" of a profile path as it is.
+     */
+    static String shortName(String config) {
+        final java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "amss_fsg_[a-z0-9]+_(?:dsds_)?(?:(.+)_)?tar\\.mbn").matcher(config);
+        if (!m.find())
+            return config;
+        // The plain one has no carrier in its name
+        final String name = m.group(1) == null ? "generic" : m.group(1);
+        return config.substring(0, m.start()) + name + config.substring(m.end());
+    }
+
+    /**
+     * The modem config notification: one per slot titled "Slot N: <short config name>", with the
+     * full name and the SIM below. Posted at boot and on SIM, airplane mode and switcher changes
+     * while turned on.
+     */
     public static void notifyStatus(Context context) {
         if (!canSelect(context))
             return;
@@ -227,9 +243,11 @@ public final class Modem {
                 nm.cancel(NOTIFICATION_ID + slot);
             return;
         }
-        nm.deleteNotificationChannel("modem_status"); // the old channel
+        // the old channels; importance can only be lowered with a new one
+        nm.deleteNotificationChannel("modem_status");
+        nm.deleteNotificationChannel("sony_modem");
         final NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                context.getString(R.string.modem_channel), NotificationManager.IMPORTANCE_LOW);
+                context.getString(R.string.modem_channel), NotificationManager.IMPORTANCE_MIN);
         channel.setSound(null, null);
         channel.enableVibration(false);
         channel.setShowBadge(false);
@@ -250,7 +268,9 @@ public final class Modem {
             }
             nm.notify(NOTIFICATION_ID + slot, new Notification.Builder(context, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_sim_card_filled)
-                    .setContentTitle(context.getString(R.string.modem_notification_slot, slot))
+                    .setContentTitle(context.getString(R.string.modem_notification_slot_config, slot,
+                            active.isEmpty() ? context.getString(R.string.modem_status_none)
+                                    : shortName(active)))
                     .setContentText(applied)
                     .setStyle(new Notification.BigTextStyle().bigText(applied + "\n"
                             + context.getString(R.string.modem_notification_sim, sim)))
